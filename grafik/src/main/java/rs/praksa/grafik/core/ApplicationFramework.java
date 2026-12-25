@@ -1,14 +1,15 @@
 package rs.praksa.grafik.core;
 
 import rs.praksa.grafik.model.Drawing;
+import rs.praksa.grafik.model.Workspace;
 
 public final class ApplicationFramework {
 
     private static ApplicationFramework instance;
-
-    private Drawing drawing = new Drawing();
+    private final Workspace workspace = new Workspace();    private Drawing drawing = new Drawing();
 
     private ApplicationFramework() {
+        workspace.addDrawing(drawing);
     }
 
     public static ApplicationFramework getInstance() {
@@ -24,5 +25,9 @@ public final class ApplicationFramework {
 
     public void setDrawing(Drawing drawing) {
         this.drawing = drawing;
+    }
+
+    public Workspace getWorkspace() {
+        return workspace;
     }
 }
