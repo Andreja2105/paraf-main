@@ -6,8 +6,11 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
-        <module name="paraf" />
+        <module name="grafik" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="paraf" target="22" />
+    </bytecodeTargetLevel>
   </component>
 </project>
