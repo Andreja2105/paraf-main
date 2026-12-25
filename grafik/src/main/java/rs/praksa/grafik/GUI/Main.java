@@ -77,9 +77,6 @@ public class Main extends JFrame implements CanvasController.View {
 	private final JCheckBox noFillCheckBox;
 	private JButton fillColorButton;
 
-	private int currentDrawingId = UNSAVED_DRAWING_ID;
-	private String drawingName = UNTITLED_DRAWING_NAME;
-	private boolean dirty;
 	private boolean updatingProperties;
 
 	public static Main getInstance() {
@@ -238,7 +235,7 @@ public class Main extends JFrame implements CanvasController.View {
 		// Back up unsaved changes every minute.
 		new javax.swing.Timer(60000, new ActionListener() {
 			public void actionPerformed(ActionEvent event) {
-				if (dirty) {
+				if (getCurrentDrawing().isDirty()) {
 					writeAutomaticBackup();
 				}
 			}
@@ -264,7 +261,7 @@ public class Main extends JFrame implements CanvasController.View {
 	private void observeDrawing(Drawing drawing) {
 		drawing.addListener(changedDrawing -> {
 			if (changedDrawing == getCurrentDrawing()) {
-				dirty = true;
+				changedDrawing.setDirty(true);
 				refresh();
 			}
 		});
@@ -274,9 +271,9 @@ public class Main extends JFrame implements CanvasController.View {
 		ApplicationFramework.getInstance().setDrawing(drawing);
 		observeDrawing(drawing);
 		canvasController.clearSelection();
-		currentDrawingId = drawingId;
-		drawingName = name;
-		dirty = hasUnsavedChanges;
+		drawing.setId(drawingId);
+		drawing.setName(name);
+		drawing.setDirty(hasUnsavedChanges);
 	}
 
 	private void initializeButtons() {
@@ -331,7 +328,8 @@ public class Main extends JFrame implements CanvasController.View {
 
 	@Override
 	public void refresh() {
-		setTitle("gRAFik - " + drawingName + (dirty ? " *" : ""));
+		setTitle("gRAFik - " + getCurrentDrawing().getName()
+				+ (getCurrentDrawing().isDirty() ? " *" : ""));
 		double zoom = canvasController.getZoom();
 		zoomStatusLabel.setText("Zoom: " + zoom);
 		zoomField.setText(Double.toString(zoom));
@@ -361,7 +359,7 @@ public class Main extends JFrame implements CanvasController.View {
 
 	@Override
 	public void markDirty() {
-		dirty = true;
+		getCurrentDrawing().setDirty(true);
 	}
 
 	@Override
@@ -394,7 +392,7 @@ public class Main extends JFrame implements CanvasController.View {
 	}
 
 	private boolean confirmDiscardChanges() {
-		return !dirty || JOptionPane.showConfirmDialog(this, "Continue with unsaved changes?", "Unsaved changes",
+		return !getCurrentDrawing().isDirty() || JOptionPane.showConfirmDialog(this, "Continue with unsaved changes?", "Unsaved changes",
 				JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
 	}
 
@@ -408,7 +406,7 @@ public class Main extends JFrame implements CanvasController.View {
 	}
 
 	public void closeApplication() {
-		if (dirty) {
+		if (getCurrentDrawing().isDirty()) {
 			int choice = JOptionPane.showConfirmDialog(this, "Save changes?", "Exit", JOptionPane.YES_NO_CANCEL_OPTION);
 			if (choice == JOptionPane.CANCEL_OPTION || choice == JOptionPane.CLOSED_OPTION) {
 				return;
@@ -575,38 +573,55 @@ public class Main extends JFrame implements CanvasController.View {
 	}
 
 	private boolean saveCurrentDrawing(boolean saveAs) {
-		boolean createEntry = currentDrawingId == UNSAVED_DRAWING_ID || saveAs;
-		String nameToSave = drawingName;
+		Drawing drawing = getCurrentDrawing();
+
+		boolean createEntry = drawing.getId() == UNSAVED_DRAWING_ID || saveAs;
+		String nameToSave = drawing.getName();
+
 		if (createEntry) {
-			nameToSave = JOptionPane.showInputDialog(this, "Drawing name", drawingName);
+			nameToSave = JOptionPane.showInputDialog(this, "Drawing name", drawing.getName());
+
 			if (nameToSave == null || nameToSave.trim().isEmpty()) {
 				return false;
 			}
+
 			nameToSave = nameToSave.replace("|", "");
 		}
 
 		try {
 			Files.createDirectories(DATABASE_DIRECTORY.toPath());
+
 			List<String> elementRows = readStoredLines(DRAWING_ELEMENTS_FILE);
-			int drawingId = createEntry ? nextDrawingId(readDrawingIndex(), elementRows) : currentDrawingId;
+
+			int drawingId = createEntry
+					? nextDrawingId(readDrawingIndex(), elementRows)
+					: drawing.getId();
 
 			elementRows.removeIf(line -> belongsToDrawing(line, drawingId));
-			int[] groupCounter = { 0 };
-			for (Element element : getCurrentDrawing().getElements()) {
+
+			int[] groupCounter = {0};
+
+			for (Element element : drawing.getElements()) {
 				appendElementRows(elementRows, element, drawingId, NO_GROUP, groupCounter);
 			}
+
 			writeStoredLines(DRAWING_ELEMENTS_FILE, elementRows);
 
 			if (createEntry) {
 				List<String> indexRows = readStoredLines(DRAWING_INDEX_FILE);
+
 				indexRows.add(drawingId + "|" + nameToSave + "|" + formatCurrentDate());
+
 				writeStoredLines(DRAWING_INDEX_FILE, indexRows);
 			}
-			currentDrawingId = drawingId;
-			drawingName = nameToSave;
-			dirty = false;
+
+			drawing.setId(drawingId);
+			drawing.setName(nameToSave);
+			drawing.setDirty(false);
+
 			refresh();
 			return true;
+
 		} catch (IOException | IllegalArgumentException exception) {
 			showMessage("Could not save the drawing. " + exception.getMessage());
 			return false;
@@ -773,10 +788,11 @@ public class Main extends JFrame implements CanvasController.View {
 				lines.removeIf(line -> belongsToDrawing(line, drawingId));
 				writeStoredLines(file, lines);
 			}
-			if (drawingId == currentDrawingId) {
-				currentDrawingId = UNSAVED_DRAWING_ID;
-				drawingName = UNTITLED_DRAWING_NAME;
+			if (drawingId == getCurrentDrawing().getId()) {
+				getCurrentDrawing().setId(UNSAVED_DRAWING_ID);
+				getCurrentDrawing().setName(UNTITLED_DRAWING_NAME);
 			}
+
 		} catch (IOException | IllegalArgumentException exception) {
 			showMessage("Could not delete the drawing. " + exception.getMessage());
 		}
@@ -789,8 +805,7 @@ public class Main extends JFrame implements CanvasController.View {
 			return;
 		}
 		try (BufferedWriter writer = new BufferedWriter(new FileWriter(destination))) {
-			writer.write(formatDrawingJson(getCurrentDrawing(), drawingName));
-		} catch (IOException exception) {
+			writer.write(formatDrawingJson(getCurrentDrawing(), getCurrentDrawing().getName()));		} catch (IOException exception) {
 			showMessage("Could not export JSON. " + exception.getMessage());
 		}
 	}
@@ -1094,8 +1109,7 @@ public class Main extends JFrame implements CanvasController.View {
 			showMessage("Could not restore the backup. " + exception.getMessage());
 			return;
 		}
-		replaceDrawing(drawing, currentDrawingId, drawingName, true);
-		refreshProperties();
+		replaceDrawing(drawing, getCurrentDrawing().getId(), getCurrentDrawing().getName(), true);		refreshProperties();
 		refresh();
 	}
 

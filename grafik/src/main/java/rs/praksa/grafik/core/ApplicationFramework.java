@@ -25,6 +25,9 @@ public final class ApplicationFramework {
 
     public void setDrawing(Drawing drawing) {
         this.drawing = drawing;
+        if (!workspace.getDrawings().contains(drawing)) {
+            workspace.addDrawing(drawing);
+        }
     }
 
     public Workspace getWorkspace() {

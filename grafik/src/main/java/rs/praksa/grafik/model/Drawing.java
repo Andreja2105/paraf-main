@@ -9,6 +9,10 @@ import java.util.List;
 
 public class Drawing implements ElementContainer, Serializable {
 
+    private int id = -1;
+    private String name = "Untitled";
+    private boolean dirty = false;
+
     private static final long serialVersionUID = 1L;
 
     private final List<Element> elements = new ArrayList<>();
@@ -57,4 +61,35 @@ public class Drawing implements ElementContainer, Serializable {
         return drawingListeners;
     }
 
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public boolean isDirty() {
+        return dirty;
+    }
+
+    public void setDirty(boolean dirty) {
+        this.dirty = dirty;
+    }
+
+    public List<DrawingListener> getDrawingListeners() {
+        return drawingListeners;
+    }
+
+    public void setDrawingListeners(List<DrawingListener> drawingListeners) {
+        this.drawingListeners = drawingListeners;
+    }
 }
