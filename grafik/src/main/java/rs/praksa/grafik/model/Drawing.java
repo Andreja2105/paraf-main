@@ -2,12 +2,13 @@ package rs.praksa.grafik.model;
 
 import rs.praksa.grafik.observer.DrawingListener;
 
+import javax.lang.model.util.Elements;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class Drawing implements ElementContainer, Serializable {
+public class Drawing implements ElementContainer, Serializable, WorkspaceNode {
 
     private int id = -1;
     private String name = "Untitled";
@@ -71,6 +72,11 @@ public class Drawing implements ElementContainer, Serializable {
 
     public String getName() {
         return name;
+    }
+
+    @Override
+    public List<Element> getChildren() {
+        return getElements();
     }
 
     public void setName(String name) {

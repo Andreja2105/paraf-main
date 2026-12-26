@@ -25,7 +25,11 @@ public class Group extends Element implements ElementContainer {
             changed();
         }
     }
-
+    @Override
+    public String  getName(){
+        return "Group";
+    }
+    @Override
     public List<Element> getChildren() {
         return Collections.unmodifiableList(children);
     }

@@ -8,6 +8,7 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
+import java.util.List;
 
 public class ShapeElement extends Element {
 
@@ -34,6 +35,25 @@ public class ShapeElement extends Element {
     public double[] vertexXCoordinates;
     public double[] vertexYCoordinates;
 
+    @Override
+    public String getName(){
+        switch (shapeType) {
+            case RECTANGLE_TYPE:
+                return "Rectangle";
+            case ELLIPSE_TYPE:
+                return "Ellipse";
+            case LINE_TYPE:
+                return "Line";
+            case POLYGON_TYPE:
+                return "Polygon";
+            default:
+                return "Unknown";
+        }
+    }
+    @Override
+    public List<Element> getChildren(){
+        return List.of();
+    }
     @Override
     public void draw(Graphics2D graphics) {
         AffineTransform originalTransform = graphics.getTransform();

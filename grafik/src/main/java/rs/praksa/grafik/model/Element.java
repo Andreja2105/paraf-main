@@ -5,7 +5,7 @@ import java.awt.Graphics2D;
 import java.awt.geom.Rectangle2D;
 import java.io.Serializable;
 
-public abstract class Element implements Serializable {
+public abstract class Element implements Serializable, WorkspaceNode{
 
     private static final long serialVersionUID = 1L;
 
